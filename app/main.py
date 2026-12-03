@@ -2,6 +2,7 @@ from fastapi import FastAPI
 
 from app.database import engine, Base
 from app import models
+from app.users import router as users_router
 
 Base.metadata.create_all(bind=engine)
 
@@ -11,9 +12,10 @@ app = FastAPI(
     version="0.1.0"
 )
 
+app.include_router(users_router)
+
 @app.get("/")
 def root():
     return {
         "message": "Village Banking App API is running."
-
     }

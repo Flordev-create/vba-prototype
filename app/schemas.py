@@ -1,7 +1,9 @@
 from pydantic import BaseModel, EmailStr, ConfigDict, Field
 
-from datetime import datetime
+from datetime import datetime, date
 from pydantic import BaseModel, EmailStr, ConfigDict, Field
+
+from typing import Literal
 
 class UserCreate(BaseModel):
     full_name: str = Field(min_length=2, max_length=100)
@@ -48,3 +50,57 @@ class GroupMemberResponse(BaseModel):
     email: EmailStr
     role: str
     joined_at: datetime
+
+class ContributionCreate(BaseModel):
+    amount: float = Field(gt=0, le=9999999999.99)
+
+    payment_source: Literal[
+        "airtel_money",
+        "mtn_momo",
+        "bank"
+    ]
+
+    transaction_reference: str = Field(
+        min_length=4,
+        max_length=100
+    )
+
+    payment_date: date
+
+
+class ContributionCreated(BaseModel):
+    id: int
+    group_id: int
+    user_id: int
+    amount: float
+    payment_source: str
+    transaction_reference: str
+    payment_date: date
+    status: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ContributionVerify(BaseModel):
+    amount: float = Field(gt=0, le=9999999999.99)
+
+    transaction_reference: str = Field(
+        min_length=4,
+        max_length=100
+    )
+
+
+class ContributionResponse(BaseModel):
+    id: int
+    group_id: int
+    user_id: int
+    amount: float
+    payment_source: str
+    payment_date: date
+    status: str
+    verified_by_id: int | None
+    rejection_reason: str | None
+    created_at: datetime
+    verified_at: datetime | None
+
+    model_config = ConfigDict(from_attributes=True)

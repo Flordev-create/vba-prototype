@@ -1,10 +1,17 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 from app.database import get_db
 from app.models import User, Group, GroupMembership
-from app.schemas import GroupCreate, GroupResponse
+from app.schemas import (
+    GroupCreate,
+    GroupResponse,
+    GroupMemberCreate,
+    GroupMemberResponse
+)
 from app.auth import get_current_user
+from app.permissions import require_group_role
 
 
 router = APIRouter(
@@ -52,3 +59,98 @@ def create_group(
         )
 
     return new_group
+
+@router.post(
+    "/{group_id}/members",
+    response_model=GroupMemberResponse,
+    status_code=status.HTTP_201_CREATED
+)
+def add_group_member(
+    group_id: int,
+    member_data: GroupMemberCreate,
+    membership: GroupMembership = Depends(
+        require_group_role("treasurer")
+    ),
+    db: Session = Depends(get_db)
+):
+    email = str(member_data.email).lower()
+
+    user = db.query(User).filter(
+        User.email == email
+    ).first()
+
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User account not found."
+        )
+
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot add an inactive user."
+        )
+
+    existing_membership = db.query(GroupMembership).filter(
+        GroupMembership.user_id == user.id,
+        GroupMembership.group_id == group_id
+    ).first()
+
+    if existing_membership:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="User is already a member of this group."
+        )
+
+    new_membership = GroupMembership(
+        user_id=user.id,
+        group_id=group_id,
+        role="member"
+    )
+
+    db.add(new_membership)
+
+    try:
+        db.commit()
+        db.refresh(new_membership)
+
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="User is already a member of this group."
+        )
+
+    return {
+        "user_id": user.id,
+        "full_name": user.full_name,
+        "email": user.email,
+        "role": new_membership.role,
+        "joined_at": new_membership.joined_at
+    }
+
+@router.get(
+    "/{group_id}/members",
+    response_model=list[GroupMemberResponse]
+)
+def get_group_members(
+    group_id: int,
+    membership: GroupMembership = Depends(
+        require_group_role("member", "treasurer")
+    ),
+    db: Session = Depends(get_db)
+):
+    memberships = db.query(GroupMembership).filter(
+        GroupMembership.group_id == group_id
+    ).all()
+
+    return [
+        {
+            "user_id": item.user.id,
+            "full_name": item.user.full_name,
+            "email": item.user.email,
+            "role": item.role,
+            "joined_at": item.joined_at
+        }
+        for item in memberships
+    ]

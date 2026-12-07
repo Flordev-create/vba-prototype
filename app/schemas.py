@@ -1,5 +1,8 @@
 from pydantic import BaseModel, EmailStr, ConfigDict, Field
 
+from datetime import datetime
+from pydantic import BaseModel, EmailStr, ConfigDict, Field
+
 class UserCreate(BaseModel):
     full_name: str = Field(min_length=2, max_length=100)
     email: EmailStr
@@ -34,3 +37,14 @@ class GroupResponse(BaseModel):
     created_by_id: int
 
     model_config = ConfigDict(from_attributes=True)
+
+class GroupMemberCreate(BaseModel):
+    email: EmailStr
+
+
+class GroupMemberResponse(BaseModel):
+    user_id: int
+    full_name: str
+    email: EmailStr
+    role: str
+    joined_at: datetime

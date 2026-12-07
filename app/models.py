@@ -1,6 +1,14 @@
 
-from sqlalchemy import String, Integer, Boolean
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import (
+    String,
+    Integer,
+    Boolean,
+    ForeignKey,
+    UniqueConstraint,
+    DateTime,
+    func
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
@@ -35,4 +43,92 @@ class User(Base):
         Boolean,
         default=True,
         nullable=False
+
+    )
+
+    memberships: Mapped[list["GroupMembership"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan"
+    )
+
+class Group(Base):
+    __tablename__ = "groups"
+
+    id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+        index=True
+    )
+
+    name: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False
+    )
+
+    description: Mapped[str | None] = mapped_column(
+        String(500),
+        nullable=True
+    )
+
+    created_by_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id"),
+        nullable=False
+    )
+
+    created_at: Mapped[DateTime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False
+    )
+
+    memberships: Mapped[list["GroupMembership"]] = relationship(
+        back_populates="group",
+        cascade="all, delete-orphan"
+    )
+
+class GroupMembership(Base):
+        __tablename__ = "group_memberships"
+
+        __table_args__ = (
+        UniqueConstraint(
+            "user_id",
+            "group_id",
+            name="uq_user_group_membership"
+        ),
+    )
+
+        id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+        index=True
+    )
+
+        user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id"),
+        nullable=False
+    )
+
+        group_id: Mapped[int] = mapped_column(
+        ForeignKey("groups.id"),
+        nullable=False
+    )
+
+        role: Mapped[str] = mapped_column(
+        String(20),
+        default="member",
+        nullable=False
+    )
+
+        joined_at: Mapped[DateTime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False
+    )
+
+        user: Mapped["User"] = relationship(
+        back_populates="memberships"
+    )
+
+        group: Mapped["Group"] = relationship(
+        back_populates="memberships"
     )

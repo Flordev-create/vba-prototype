@@ -21,3 +21,16 @@ class UserLogin(BaseModel):
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+class GroupCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    description: str | None = Field(default=None, max_length=500)
+
+
+class GroupResponse(BaseModel):
+    id: int
+    name: str
+    description: str | None
+    created_by_id: int
+
+    model_config = ConfigDict(from_attributes=True)

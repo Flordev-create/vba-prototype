@@ -1,9 +1,25 @@
-from pydantic import BaseModel, EmailStr, ConfigDict, Field
-
+from decimal import Decimal
 from datetime import datetime, date
+from typing import Literal
+
 from pydantic import BaseModel, EmailStr, ConfigDict, Field
 
-from typing import Literal
+from pydantic import BeforeValidator
+from typing import Annotated
+
+def validate_money_precision(value):
+    amount = Decimal(str(value))
+
+    if amount.as_tuple().exponent < -2:
+        raise ValueError("Amount cannot have more than two decimal places.")
+
+    return amount
+
+
+MoneyAmount = Annotated[
+    Decimal,
+    BeforeValidator(validate_money_precision)
+]
 
 class UserCreate(BaseModel):
     full_name: str = Field(min_length=2, max_length=100)
@@ -52,7 +68,11 @@ class GroupMemberResponse(BaseModel):
     joined_at: datetime
 
 class ContributionCreate(BaseModel):
-    amount: float = Field(gt=0, le=9999999999.99)
+    amount: MoneyAmount = Field(
+        gt=0,
+        max_digits=12,
+        decimal_places=2,
+    )
 
     payment_source: Literal[
         "airtel_money",
@@ -72,7 +92,7 @@ class ContributionCreated(BaseModel):
     id: int
     group_id: int
     user_id: int
-    amount: float
+    amount: MoneyAmount
     payment_source: str
     transaction_reference: str
     payment_date: date
@@ -82,7 +102,12 @@ class ContributionCreated(BaseModel):
 
 
 class ContributionVerify(BaseModel):
-    amount: float = Field(gt=0, le=9999999999.99)
+    amount: MoneyAmount = Field(
+    gt=0,
+    max_digits=12,
+    decimal_places=2,
+
+    )
 
     transaction_reference: str = Field(
         min_length=4,
@@ -94,7 +119,7 @@ class ContributionResponse(BaseModel):
     id: int
     group_id: int
     user_id: int
-    amount: float
+    amount: MoneyAmount
     payment_source: str
     payment_date: date
     status: str

@@ -1,4 +1,4 @@
-
+from decimal import Decimal
 from sqlalchemy import (
     String,
     Integer,
@@ -154,7 +154,7 @@ class Contribution(Base):
         nullable=False
     )
 
-    amount: Mapped[float] = mapped_column(
+    amount: Mapped[Decimal] = mapped_column(
         Numeric(12, 2),
         nullable=False
     )
@@ -190,7 +190,7 @@ class Contribution(Base):
         nullable=True
     )
 
-    verification_amount: Mapped[float | None] = mapped_column(
+    verification_amount: Mapped[Decimal | None] = mapped_column(
         Numeric(12, 2),
         nullable=True
     )
